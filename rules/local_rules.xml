@@ -1,0 +1,76 @@
+<!--
+  Custom Wazuh detection rules for the SIEM Log Monitoring Lab.
+  Copy into /var/ossec/etc/rules/local_rules.xml on the Wazuh manager, then:
+      sudo systemctl restart wazuh-manager
+  Test each rule with /var/ossec/bin/wazuh-logtest before relying on it.
+  Rule IDs 100100-100199 are reserved for custom rules.
+-->
+<group name="local,lab,">
+
+  <!-- T1110 Brute force: many failed SSH logins from one source -->
+  <rule id="100100" level="10" frequency="6" timeframe="60">
+    <if_matched_sid>5760</if_matched_sid>
+    <same_srcip />
+    <description>Lab: SSH brute force - 6 or more failed logins from the same source in 60 seconds</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,lab_bruteforce,</group>
+  </rule>
+
+  <!-- T1110 Brute force: many failed Windows logons from one source -->
+  <rule id="100101" level="10" frequency="6" timeframe="120">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>Lab: Windows logon brute force - 6 or more failed logons from the same address in 2 minutes</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,lab_bruteforce,</group>
+  </rule>
+
+  <!-- T1190 Exploit public-facing application: SQL injection in web access logs -->
+  <rule id="100110" level="10">
+    <if_sid>31100</if_sid>
+    <regex type="pcre2">(?i)(union(%20|\+|\s)+select|or(%20|\+|\s)+1=1|sleep\(\d+\)|information_schema)</regex>
+    <description>Lab: SQL injection pattern in web request</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,sql_injection,lab_web,</group>
+  </rule>
+
+  <!-- T1190 Exploit public-facing application: path traversal in web access logs -->
+  <rule id="100111" level="10">
+    <if_sid>31100</if_sid>
+    <regex type="pcre2">(?i)(\.\./|%2e%2e%2f|%2e%2e/)</regex>
+    <description>Lab: Path traversal pattern in web request</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>attack,path_traversal,lab_web,</group>
+  </rule>
+
+  <!-- T1059 Command and scripting interpreter: reflected XSS / script injection -->
+  <rule id="100112" level="8">
+    <if_sid>31100</if_sid>
+    <regex type="pcre2">(?i)(&lt;script|%3cscript|onerror=)</regex>
+    <description>Lab: Script injection (XSS) pattern in web request</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+    <group>attack,xss,lab_web,</group>
+  </rule>
+
+  <!-- T1548.003 Abuse elevation control: root shell opened through sudo -->
+  <rule id="100120" level="12">
+    <if_sid>5402</if_sid>
+    <match>COMMAND=/bin/bash|COMMAND=/bin/sh|COMMAND=/usr/bin/bash</match>
+    <description>Lab: Root shell started through sudo</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+    <group>privilege_escalation,lab_privesc,</group>
+  </rule>
+
+</group>
